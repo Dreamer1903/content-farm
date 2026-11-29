@@ -10,6 +10,10 @@ on:
         description: "Render only, don't upload"
         type: boolean
         default: false
+      sample:
+        description: "Use the sample script (no Claude needed): tests voice + render"
+        type: boolean
+        default: false
 
 concurrency:
   group: content-farm
@@ -55,7 +59,12 @@ jobs:
           YOUTUBE_PRIVACY: ${{ vars.YOUTUBE_PRIVACY }}
           RSS_FEEDS: ${{ vars.RSS_FEEDS }}
           DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
-        run: npm run farm
+        run: |
+          if [ "${{ inputs.sample }}" = "true" ]; then
+            npx tsx pipeline/run.ts --dry-run --fixture fixtures/sample-script.json
+          else
+            npm run farm
+          fi
 
       - name: Keep the video as an artifact
         if: always()

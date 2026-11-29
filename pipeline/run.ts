@@ -36,6 +36,11 @@ async function getScript(): Promise<{ script: VideoScript; story: Candidate }> {
     validateScript(data.script);
     return data;
   }
+  if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) {
+    throw new Error(
+      "ANTHROPIC_API_KEY не задан. Добавьте его в GitHub: Settings → Secrets and variables → Actions → New repository secret.",
+    );
+  }
   const state = loadState();
   const used = new Set(state.published.map((p) => normalizeUrl(p.url)));
   const candidates = await collectCandidates(used);
