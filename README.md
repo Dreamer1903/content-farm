@@ -1,54 +1,106 @@
-# Remotion video
+# Контент-ферма: Shorts о стартапах
 
-<p align="center">
-  <a href="https://github.com/remotion-dev/logo">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://github.com/remotion-dev/logo/raw/main/animated-logo-banner-dark.apng">
-      <img alt="Animated Remotion Logo" src="https://github.com/remotion-dev/logo/raw/main/animated-logo-banner-light.gif">
-    </picture>
-  </a>
-</p>
+Полностью автоматический конвейер. Два раза в день он сам выпускает вертикальное видео (Shorts) о свежей новости из мира стартапов и публикует его на YouTube.
 
-Welcome to your Remotion project!
-
-## Commands
-
-**Install Dependencies**
-
-```console
-npm i --loglevel=error
+```
+RSS (TechCrunch, Crunchbase) + Hacker News
+        │  свежие истории, которые ещё не выходили
+        ▼
+Claude: выбирает лучшую историю и пишет сценарий (хук, 4–7 сцен, заголовок, описание, хэштеги)
+        ▼
+Озвучка: Microsoft Edge TTS (бесплатно) или ElevenLabs (лучше качество) + тайминги слов
+        ▼
+Remotion: видео 1080×1920, анимированные заголовки, субтитры с подсветкой слов
+        ▼
+YouTube Data API: загрузка как Shorts → история записывается в data/state.json
 ```
 
-**Start Preview**
+По расписанию всё запускает GitHub Actions (`.github/workflows/content-farm.yml`), сервер не нужен.
 
-```console
+## Структура
+
+| Путь | Что внутри |
+|---|---|
+| `pipeline/run.ts` | Оркестратор одного цикла |
+| `pipeline/sources.ts` | Сбор новостей и текстов статей |
+| `pipeline/script.ts` | Промпт и схема сценария для Claude |
+| `pipeline/tts.ts` | Озвучка и тайминги слов |
+| `pipeline/timeline.ts` | Привязка сцен и субтитров ко времени |
+| `pipeline/render.ts` | Рендер через Remotion |
+| `pipeline/youtube.ts` | Загрузка на YouTube |
+| `src/video/` | Шаблон видео (React/Remotion) |
+| `data/state.json` | Истории, которые уже вышли (защита от повторов) |
+
+## Запуск на своём компьютере
+
+```bash
+npm install
+```
+
+```bash
+pip install edge-tts
+```
+
+```bash
+cp .env.example .env
+```
+
+Заполните `.env`. Проверить шаблон видео без ключей:
+
+```bash
+npm run farm:test
+```
+
+Полный цикл без загрузки на YouTube (нужен `ANTHROPIC_API_KEY`):
+
+```bash
+npm run farm:dry
+```
+
+Готовое видео и сценарий появятся в `out/`. Редактировать дизайн удобно в Remotion Studio:
+
+```bash
 npm run dev
 ```
 
-**Render video**
+## Настройка YouTube (один раз)
 
-```console
-npx remotion render
-```
+1. В [Google Cloud Console](https://console.cloud.google.com/) создайте проект и включите **YouTube Data API v3**.
+2. Настройте **OAuth consent screen** (External) и переведите приложение в статус **In production**. В статусе *Testing* refresh-токен перестаёт работать через 7 дней, и ферма молча остановится.
+3. Создайте **OAuth client ID** типа *Desktop app*. Впишите client ID и secret в `.env`.
+4. На своём компьютере выполните команду ниже и войдите в аккаунт канала. Скопируйте выведенный `YOUTUBE_REFRESH_TOKEN`.
 
-**Upgrade Remotion**
+   ```bash
+   npm run youtube:auth
+   ```
 
-```console
-npx remotion upgrade
-```
+5. **Важно.** Пока Google не проверил API-проект, все видео, загруженные через API, получают статус *private*. Чтобы ролики выходили публично, подайте заявку на [аудит YouTube API](https://support.google.com/youtube/contact/yt_api_form). До одобрения ферма работает, но видео нужно публиковать вручную.
+6. Квота по умолчанию: 10 000 единиц в сутки, одна загрузка стоит около 1 600 (актуальную цену проверьте в документации API). Это примерно 6 видео в день.
 
-## Docs
+## Автозапуск на GitHub Actions
 
-Get started with Remotion by reading the [fundamentals page](https://www.remotion.dev/docs/the-fundamentals).
+1. Создайте приватный репозиторий и запушьте туда проект.
+2. Добавьте секреты в **Settings → Secrets and variables → Actions → Secrets**: `ANTHROPIC_API_KEY`, `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN` и по желанию `ELEVENLABS_API_KEY`.
+3. По желанию задайте переменные (вкладка **Variables**): `BRAND_NAME`, `CONTENT_LANG`, `EDGE_VOICE`, `YOUTUBE_PRIVACY`, `RSS_FEEDS`.
+4. Первый раз запустите вручную: **Actions → content-farm → Run workflow**, отметьте *dry_run* и скачайте видео из артефактов.
+5. Дальше ферма работает сама в 09:17 и 18:17 по Москве. Расписание меняется в `cron` внутри workflow.
 
-## Help
+## Сколько это стоит
 
-We provide help on our [Discord server](https://discord.gg/6VzzNDwUwV).
+- Claude (сценарий): порядка нескольких центов за ролик (≈15–20 тыс. входных токенов).
+- Озвучка Edge TTS бесплатна. ElevenLabs стоит от $5 в месяц.
+- GitHub Actions бесплатен для публичных репозиториев. Для приватных бесплатно 2 000 минут в месяц, а один ролик занимает около 5 минут.
+- Remotion бесплатен для частных лиц и команд до 3 человек. Компании нужна [лицензия](https://www.remotion.dev/docs/license).
 
-## Issues
+## Что учесть
 
-Found an issue with Remotion? [File an issue here](https://github.com/remotion-dev/remotion/issues/new).
+- **Монетизация.** YouTube не монетизирует «неаутентичный», массово штампованный контент. Чтобы канал прошёл проверку в партнёрскую программу, ролики должны давать ценность: конкретные факты, свой взгляд и разнообразие подачи. Промпт уже требует фактов только из статьи и без выдумок. Со временем стоит разнообразить шаблоны и голоса.
+- **Точность.** Claude пишет только по тексту статьи, но полный автомат всё равно может ошибиться. Сценарий каждого ролика сохраняется в `out/<id>.json` и в артефактах Actions. Время от времени просматривайте его.
+- **TikTok и Instagram.** API публикации TikTok требует проверки приложения, Instagram Reels требует бизнес-аккаунт и публичный URL видео. Эти площадки удобно добавить следующим шагом через `pipeline/`.
 
-## License
+## Идеи для развития
 
-Note that for some entities a company license is needed. [Read the terms here](https://github.com/remotion-dev/remotion/blob/main/LICENSE.md).
+- Фоновое стоковое видео по теме сцены (Pexels API) вместо абстрактного фона.
+- Несколько вариантов шаблона и голоса, которые чередуются.
+- Telegram-уведомление с превью после каждой публикации.
+- Публикация в TikTok и Instagram Reels.

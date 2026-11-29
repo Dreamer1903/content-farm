@@ -1,0 +1,76 @@
+name: content-farm
+
+on:
+  schedule:
+    # Twice a day, UTC (09:17 and 18:17 Moscow time). Edit to taste.
+    - cron: "17 6,15 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Render only, don't upload"
+        type: boolean
+        default: false
+
+concurrency:
+  group: content-farm
+  cancel-in-progress: false
+
+permissions:
+  contents: write # to commit data/state.json (list of already-covered stories)
+
+jobs:
+  produce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          pip install edge-tts
+          npx remotion browser ensure
+
+      - name: Produce and publish a Short
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          # Optional settings: Settings → Secrets and variables → Actions → Variables
+          CONTENT_LANG: ${{ vars.CONTENT_LANG }}
+          BRAND_NAME: ${{ vars.BRAND_NAME }}
+          EDGE_VOICE: ${{ vars.EDGE_VOICE }}
+          ELEVENLABS_VOICE_ID: ${{ vars.ELEVENLABS_VOICE_ID }}
+          YOUTUBE_PRIVACY: ${{ vars.YOUTUBE_PRIVACY }}
+          RSS_FEEDS: ${{ vars.RSS_FEEDS }}
+          DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+        run: npm run farm
+
+      - name: Keep the video as an artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: short-${{ github.run_id }}
+          path: out/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Save state
+        run: |
+          git config user.name "content-farm-bot"
+          git config user.email "content-farm-bot@users.noreply.github.com"
+          git add data/state.json 2>/dev/null || exit 0
+          git diff --cached --quiet && exit 0
+          git commit -m "chore: record published story [skip ci]"
+          git push
