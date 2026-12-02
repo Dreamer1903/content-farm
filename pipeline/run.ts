@@ -12,6 +12,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { config } from "./config";
+import { pickMusic } from "./music";
 import { renderVideo } from "./render";
 import { validateScript, writeScript, type VideoScript } from "./script";
 import { collectCandidates, type Candidate } from "./sources";
@@ -90,12 +91,16 @@ async function main() {
   const speech = silent ? fakeSpeech(narration) : await synthesize(narration, publicDir);
   console.log(`[tts] ${speech.words.length} words, ${(speech.durationMs / 1000).toFixed(1)}s`);
 
+  const musicSrc = await pickMusic(script.music_mood);
+
   const outFile = path.join("out", `${runId}.mp4`);
   try {
     await renderVideo(
       {
         audioSrc: speech.audioPath ? path.relative("public", speech.audioPath).split(path.sep).join("/") : "",
         durationMs: speech.durationMs,
+        musicSrc,
+        musicVolume: config.music.volume,
         captions: wordsToCaptions(speech.words),
         scenes: buildScenes(script, speech.words, speech.durationMs),
         brand: config.brand,

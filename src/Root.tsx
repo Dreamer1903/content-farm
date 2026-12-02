@@ -14,6 +14,8 @@ const sampleWords = "Этот стартап за год вырос с нуля 
 const defaultProps: ShortVideoProps = {
   audioSrc: "",
   durationMs: 6000,
+  musicSrc: "",
+  musicVolume: 0.12,
   brand: "Стартап за минуту",
   sourceLabel: "Источник: TechCrunch",
   captions: sampleWords.map((w, i) => ({

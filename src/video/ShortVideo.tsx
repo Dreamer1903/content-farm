@@ -1,4 +1,4 @@
-import { AbsoluteFill, Audio, Sequence, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Html5Audio, Sequence, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { Background } from "./Background";
 import { Captions } from "./Captions";
 import { SceneCard } from "./SceneCard";
@@ -38,8 +38,16 @@ const TopBar: React.FC<{ brand: string }> = ({ brand }) => {
   );
 };
 
-export const ShortVideo: React.FC<ShortVideoProps> = ({ audioSrc, captions, scenes, brand, sourceLabel }) => {
-  const { fps } = useVideoConfig();
+export const ShortVideo: React.FC<ShortVideoProps> = ({
+  audioSrc,
+  musicSrc,
+  musicVolume,
+  captions,
+  scenes,
+  brand,
+  sourceLabel,
+}) => {
+  const { fps, durationInFrames } = useVideoConfig();
 
   return (
     <AbsoluteFill>
@@ -70,7 +78,21 @@ export const ShortVideo: React.FC<ShortVideoProps> = ({ audioSrc, captions, scen
           {sourceLabel}
         </AbsoluteFill>
       ) : null}
-      {audioSrc ? <Audio src={staticFile(audioSrc)} /> : null}
+      {audioSrc ? <Html5Audio src={staticFile(audioSrc)} /> : null}
+      {musicSrc ? (
+        <Html5Audio
+          src={staticFile(musicSrc)}
+          loop
+          loopVolumeCurveBehavior="extend"
+          // Fade in over 0.5s, fade out over the last 1s.
+          volume={(f) =>
+            interpolate(f, [0, 0.5 * fps, durationInFrames - fps, durationInFrames], [0, musicVolume, musicVolume, 0], {
+              extrapolateLeft: "clamp",
+              extrapolateRight: "clamp",
+            })
+          }
+        />
+      ) : null}
     </AbsoluteFill>
   );
 };

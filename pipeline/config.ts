@@ -31,8 +31,23 @@ export const config = {
     edgeRate: env("EDGE_RATE", "+12%"),
     elevenlabsKey: env("ELEVENLABS_API_KEY"),
     elevenlabsVoice: env("ELEVENLABS_VOICE_ID", "pNInz6obpgDQGcFmaJgB"),
-    elevenlabsModel: env("ELEVENLABS_MODEL", "eleven_multilingual_v2"),
+    /** Most realistic first; the second is used if the first can't return word timings. */
+    elevenlabsModels: env("ELEVENLABS_MODELS", "eleven_v4,eleven_multilingual_v2")
+      .split(",")
+      .map((m) => m.trim())
+      .filter(Boolean),
+    /** Speech speed, 0.7–1.2. Shorts work better slightly faster than default. */
+    elevenlabsSpeed: Number(env("ELEVENLABS_SPEED", "1.08")),
     python: env("PYTHON_BIN", "python3"),
+  },
+
+  music: {
+    enabled: env("MUSIC", "true") === "true",
+    /** Background music loudness under the voice, 0–1. */
+    volume: Number(env("MUSIC_VOLUME", "0.12")),
+    /** Generate new tracks until each mood has this many, then reuse them. */
+    tracksPerMood: Number(env("MUSIC_TRACKS_PER_MOOD", "3")),
+    model: env("ELEVENLABS_MUSIC_MODEL", "music_v2_5"),
   },
 
   youtube: {

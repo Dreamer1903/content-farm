@@ -42,20 +42,41 @@ async function edgeTts(text: string, outDir: string): Promise<Speech> {
   throw lastError;
 }
 
-async function elevenLabs(text: string, outDir: string): Promise<Speech> {
+type Alignment = { characters: string[]; character_start_times_seconds: number[]; character_end_times_seconds: number[] };
+
+async function elevenLabsRequest(text: string, model: string) {
   const res = await fetch(
     `https://api.elevenlabs.io/v1/text-to-speech/${config.tts.elevenlabsVoice}/with-timestamps?output_format=mp3_44100_128`,
     {
       method: "POST",
       headers: { "xi-api-key": config.tts.elevenlabsKey, "content-type": "application/json" },
-      body: JSON.stringify({ text, model_id: config.tts.elevenlabsModel }),
+      body: JSON.stringify({
+        text,
+        model_id: model,
+        voice_settings: { stability: 0.45, similarity_boost: 0.75, style: 0.15, speed: config.tts.elevenlabsSpeed },
+      }),
     },
   );
-  if (!res.ok) throw new Error(`ElevenLabs ${res.status}: ${await res.text()}`);
-  const data = (await res.json()) as {
-    audio_base64: string;
-    alignment: { characters: string[]; character_start_times_seconds: number[]; character_end_times_seconds: number[] };
-  };
+  if (!res.ok) throw new Error(`ElevenLabs ${model} ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  const data = (await res.json()) as { audio_base64: string; alignment: Alignment | null };
+  if (!data.alignment?.characters?.length) throw new Error(`ElevenLabs ${model}: no timestamps in response`);
+  return data as { audio_base64: string; alignment: Alignment };
+}
+
+async function elevenLabs(text: string, outDir: string): Promise<Speech> {
+  let data: Awaited<ReturnType<typeof elevenLabsRequest>> | null = null;
+  let lastError: unknown;
+  for (const model of config.tts.elevenlabsModels) {
+    try {
+      data = await elevenLabsRequest(text, model);
+      console.log(`[tts] ElevenLabs model ${model}`);
+      break;
+    } catch (err) {
+      lastError = err;
+      console.warn(`[tts] ${(err as Error).message}`);
+    }
+  }
+  if (!data) throw lastError;
 
   const audioPath = path.join(outDir, "voice.mp3");
   fs.writeFileSync(audioPath, Buffer.from(data.audio_base64, "base64"));
@@ -86,7 +107,18 @@ function speechDurationMs(words: Word[]): number {
 
 export async function synthesize(text: string, outDir: string): Promise<Speech> {
   fs.mkdirSync(outDir, { recursive: true });
-  const speech = config.tts.provider === "elevenlabs" ? await elevenLabs(text, outDir) : await edgeTts(text, outDir);
+  let speech: Speech;
+  if (config.tts.provider === "elevenlabs") {
+    try {
+      speech = await elevenLabs(text, outDir);
+    } catch (err) {
+      // Out of credits or service trouble: don't skip the video, use the free voice.
+      console.warn(`[tts] ElevenLabs failed, falling back to Edge voice: ${(err as Error).message}`);
+      speech = await edgeTts(text, outDir);
+    }
+  } else {
+    speech = await edgeTts(text, outDir);
+  }
   if (speech.words.length === 0) throw new Error("TTS returned no word timings");
   return speech;
 }

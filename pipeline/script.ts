@@ -20,6 +20,9 @@ export const VideoScriptSchema = z.object({
       }),
     )
     .describe("4 to 7 scenes; the first one is the hook"),
+  music_mood: z
+    .enum(["upbeat", "inspiring", "tense", "chill"])
+    .describe("background music mood that fits the story: upbeat (growth, launches), inspiring (founder stories, big wins), tense (failures, risks, conflicts), chill (explainers, calm trends)"),
   description: z.string().describe("YouTube description: 2-3 sentences plus the source name"),
   hashtags: z.array(z.string()).describe("3 to 6 hashtags without the # sign, the first one is Shorts"),
 });
