@@ -27,6 +27,7 @@ export const config = {
   tts: {
     provider: env("TTS_PROVIDER", process.env.ELEVENLABS_API_KEY ? "elevenlabs" : "edge") as "edge" | "elevenlabs",
     edgeVoice: env("EDGE_VOICE", "ru-RU-DmitryNeural"),
+    edgeFallbackVoice: env("EDGE_FALLBACK_VOICE", "ru-RU-SvetlanaNeural"),
     edgeRate: env("EDGE_RATE", "+12%"),
     elevenlabsKey: env("ELEVENLABS_API_KEY"),
     elevenlabsVoice: env("ELEVENLABS_VOICE_ID", "pNInz6obpgDQGcFmaJgB"),

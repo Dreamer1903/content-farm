@@ -9,21 +9,37 @@ const run = promisify(execFile);
 export type Word = { text: string; startMs: number; endMs: number };
 export type Speech = { audioPath: string; words: Word[]; durationMs: number };
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * The free Edge voice service sometimes drops a connection. Retry with a pause,
+ * then fall back to a second voice before giving up.
+ */
 async function edgeTts(text: string, outDir: string): Promise<Speech> {
   const textFile = path.join(outDir, "narration.txt");
   const audioPath = path.join(outDir, "voice.mp3");
   const wordsFile = path.join(outDir, "words.json");
   fs.writeFileSync(textFile, text);
-  await run(config.tts.python, [
-    "scripts/edge_tts_words.py",
-    textFile,
-    config.tts.edgeVoice,
-    config.tts.edgeRate,
-    audioPath,
-    wordsFile,
-  ]);
-  const words = JSON.parse(fs.readFileSync(wordsFile, "utf8")) as Word[];
-  return { audioPath, words, durationMs: speechDurationMs(words) };
+
+  const voices = [...new Set([config.tts.edgeVoice, config.tts.edgeFallbackVoice].filter(Boolean))];
+  let lastError: unknown;
+  for (const voice of voices) {
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        await run(config.tts.python, ["scripts/edge_tts_words.py", textFile, voice, config.tts.edgeRate, audioPath, wordsFile]);
+        const words = JSON.parse(fs.readFileSync(wordsFile, "utf8")) as Word[];
+        if (words.length === 0) throw new Error("no word timings");
+        if (voice !== config.tts.edgeVoice) console.warn(`[tts] used fallback voice ${voice}`);
+        return { audioPath, words, durationMs: speechDurationMs(words) };
+      } catch (err) {
+        lastError = err;
+        const reason = ((err as { stderr?: string }).stderr || (err as Error).message).trim().split("\n").at(-1);
+        console.warn(`[tts] ${voice} attempt ${attempt} failed: ${reason}`);
+        await sleep(attempt * 10_000);
+      }
+    }
+  }
+  throw lastError;
 }
 
 async function elevenLabs(text: string, outDir: string): Promise<Speech> {

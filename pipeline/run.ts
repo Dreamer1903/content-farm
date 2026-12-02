@@ -45,8 +45,8 @@ async function getScript(): Promise<{ script: VideoScript; story: Candidate }> {
   const key = (process.env.ANTHROPIC_API_KEY ?? "").trim();
   if (key) {
     // Log only the shape of the key, never the key itself.
-    const looksRight = key.startsWith("sk-ant-api");
-    console.log(`[script] API key: ${key.length} chars, ${looksRight ? "Anthropic format (sk-ant-api…)" : "NOT an Anthropic key format"}`);
+    const looksRight = key.startsWith("sk-ant-");
+    console.log(`[script] API key: ${key.length} chars${looksRight ? "" : ", does not start with sk-ant- (is it an Anthropic key?)"}`);
   }
   const state = loadState();
   const used = new Set(state.published.map((p) => normalizeUrl(p.url)));
@@ -83,6 +83,8 @@ async function main() {
 
   const { script, story } = await getScript();
   console.log(`[script] "${script.youtube_title}" ← ${story.title}`);
+  // Save the script right away so it's in the artifacts even if a later step fails.
+  fs.writeFileSync(path.join("out", `${runId}.script.json`), JSON.stringify({ script, story: { ...story, text: undefined } }, null, 2));
 
   const narration = script.scenes.map((s) => s.narration.trim()).join(" ");
   const speech = silent ? fakeSpeech(narration) : await synthesize(narration, publicDir);
