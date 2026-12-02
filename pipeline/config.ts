@@ -4,6 +4,9 @@ if (fs.existsSync(".env")) process.loadEnvFile(".env");
 
 const env = (name: string, fallback = ""): string => process.env[name]?.trim() || fallback;
 
+/** Accept either a bare voice ID or a pasted ElevenLabs link that ends with it. */
+const voiceId = (value: string): string => value.split(/[?#]/)[0].replace(/\/+$/, "").split("/").at(-1) ?? value;
+
 export const config = {
   /** Language of narration and on-screen text. */
   language: env("CONTENT_LANG", "ru"),
@@ -30,7 +33,7 @@ export const config = {
     edgeFallbackVoice: env("EDGE_FALLBACK_VOICE", "ru-RU-DmitryNeural"),
     edgeRate: env("EDGE_RATE", "+12%"),
     elevenlabsKey: env("ELEVENLABS_API_KEY"), // env() trims stray spaces/newlines
-    elevenlabsVoice: env("ELEVENLABS_VOICE_ID", "pNInz6obpgDQGcFmaJgB"),
+    elevenlabsVoice: voiceId(env("ELEVENLABS_VOICE_ID", "pNInz6obpgDQGcFmaJgB")),
     /** Most realistic first; the second is used if the first can't return word timings. */
     elevenlabsModels: env("ELEVENLABS_MODELS", "eleven_v4,eleven_multilingual_v2")
       .split(",")
