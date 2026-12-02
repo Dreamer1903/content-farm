@@ -7,6 +7,7 @@
  *   --fixture <file>   skip news + Claude, use a saved script JSON (for testing)
  *   --silent           skip TTS, fake word timings (for testing the render)
  */
+import Anthropic from "@anthropic-ai/sdk";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -41,6 +42,12 @@ async function getScript(): Promise<{ script: VideoScript; story: Candidate }> {
       "ANTHROPIC_API_KEY не задан. Добавьте его в GitHub: Settings → Secrets and variables → Actions → New repository secret.",
     );
   }
+  const key = (process.env.ANTHROPIC_API_KEY ?? "").trim();
+  if (key) {
+    // Log only the shape of the key, never the key itself.
+    const looksRight = key.startsWith("sk-ant-api");
+    console.log(`[script] API key: ${key.length} chars, ${looksRight ? "Anthropic format (sk-ant-api…)" : "NOT an Anthropic key format"}`);
+  }
   const state = loadState();
   const used = new Set(state.published.map((p) => normalizeUrl(p.url)));
   const candidates = await collectCandidates(used);
@@ -51,7 +58,7 @@ async function getScript(): Promise<{ script: VideoScript; story: Candidate }> {
     try {
       return await writeScript(candidates);
     } catch (err) {
-      if (attempt >= 2) throw err;
+      if (attempt >= 2 || err instanceof Anthropic.AuthenticationError) throw err;
       console.warn(`[script] attempt ${attempt} failed, retrying: ${(err as Error).message}`);
     }
   }

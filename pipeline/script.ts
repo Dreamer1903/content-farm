@@ -44,7 +44,9 @@ How to write:
 - Headlines and kickers summarise the scene; they don't repeat the narration word for word.`;
 
 export async function writeScript(candidates: Candidate[]): Promise<{ script: VideoScript; story: Candidate }> {
-  const client = new Anthropic();
+  // Trim: secrets pasted into web forms often carry a stray space or newline.
+  const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
+  const client = new Anthropic(apiKey ? { apiKey } : {});
 
   const material = candidates
     .map(
