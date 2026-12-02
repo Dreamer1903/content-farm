@@ -7,6 +7,7 @@ export type PublishedItem = {
   title: string;
   date: string;
   videoId?: string;
+  telegramMessageId?: number;
 };
 
 type State = { published: PublishedItem[] };

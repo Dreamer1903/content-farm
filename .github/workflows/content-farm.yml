@@ -14,6 +14,10 @@ on:
         description: "Use the sample script (no Claude needed): tests voice + render"
         type: boolean
         default: false
+      only:
+        description: "Publish only to this platform (youtube / telegram); empty = all"
+        type: string
+        default: ""
 
 concurrency:
   group: content-farm
@@ -51,6 +55,8 @@ jobs:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ vars.TELEGRAM_CHAT_ID }}
           # Optional settings: Settings → Secrets and variables → Actions → Variables
           CONTENT_LANG: ${{ vars.CONTENT_LANG }}
           BRAND_NAME: ${{ vars.BRAND_NAME }}
@@ -61,9 +67,10 @@ jobs:
           YOUTUBE_PRIVACY: ${{ vars.YOUTUBE_PRIVACY }}
           RSS_FEEDS: ${{ vars.RSS_FEEDS }}
           DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+          ONLY_PLATFORM: ${{ inputs.only }}
         run: |
           if [ "${{ inputs.sample }}" = "true" ]; then
-            npx tsx pipeline/run.ts --dry-run --fixture fixtures/sample-script.json
+            npx tsx pipeline/run.ts --fixture fixtures/sample-script.json
           else
             npm run farm
           fi
@@ -78,6 +85,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Save state
+        if: always()
         run: |
           git config user.name "content-farm-bot"
           git config user.email "content-farm-bot@users.noreply.github.com"

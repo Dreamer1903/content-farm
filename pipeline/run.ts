@@ -6,6 +6,7 @@
  *   --dry-run          render only, don't upload or record the story as used
  *   --fixture <file>   skip news + Claude, use a saved script JSON (for testing)
  *   --silent           skip TTS, fake word timings (for testing the render)
+ *   --only <platform>  publish only to youtube or telegram (the sample script needs this to publish)
  */
 import Anthropic from "@anthropic-ai/sdk";
 import crypto from "node:crypto";
@@ -16,10 +17,11 @@ import { pickMusic } from "./music";
 import { renderVideo } from "./render";
 import { validateScript, writeScript, type VideoScript } from "./script";
 import { collectCandidates, type Candidate } from "./sources";
-import { loadState, normalizeUrl, saveState } from "./state";
+import { loadState, normalizeUrl, saveState, type PublishedItem } from "./state";
 import { buildScenes, wordsToCaptions } from "./timeline";
 import { synthesize, type Speech } from "./tts";
-import { uploadShort } from "./youtube";
+import { buildTelegramCaption, sendToTelegram, telegramEnabled } from "./telegram";
+import { uploadShort, youtubeEnabled } from "./youtube";
 
 const args = process.argv.slice(2);
 const flag = (name: string) => args.includes(name);
@@ -28,9 +30,13 @@ const option = (name: string) => {
   return i >= 0 ? args[i + 1] : undefined;
 };
 
-const dryRun = flag("--dry-run") || process.env.DRY_RUN === "true";
 const fixture = option("--fixture");
 const silent = flag("--silent");
+/** Publish only to this platform (e.g. "telegram"), for testing a newly connected one. */
+const only = (option("--only") ?? process.env.ONLY_PLATFORM ?? "").trim();
+// The sample script is never published everywhere by accident: it needs an explicit --only.
+const dryRun = flag("--dry-run") || process.env.DRY_RUN === "true" || Boolean(fixture && !only);
+const want = (platform: string) => !only || only === platform;
 
 async function getScript(): Promise<{ script: VideoScript; story: Candidate }> {
   if (fixture) {
@@ -124,12 +130,43 @@ async function main() {
     return;
   }
 
-  const videoId = await uploadShort({ file: outFile, title: script.youtube_title, description, tags });
-  console.log(`[youtube] https://youtube.com/shorts/${videoId}`);
+  // Publish to every configured platform. One failing must not block the others.
+  const published: Partial<PublishedItem> = {};
+  const failures: string[] = [];
 
-  const state = loadState();
-  state.published.push({ url: normalizeUrl(story.url), title: script.youtube_title, date: new Date().toISOString(), videoId });
-  saveState(state);
+  if (youtubeEnabled() && want("youtube")) {
+    try {
+      published.videoId = await uploadShort({ file: outFile, title: script.youtube_title, description, tags });
+      console.log(`[youtube] https://youtube.com/shorts/${published.videoId}`);
+    } catch (err) {
+      failures.push("youtube");
+      console.error(`[youtube] failed: ${(err as Error).message}`);
+    }
+  }
+
+  if (telegramEnabled() && want("telegram")) {
+    try {
+      published.telegramMessageId = await sendToTelegram({
+        file: outFile,
+        durationSec: speech.durationMs / 1000,
+        caption: buildTelegramCaption({ title: script.youtube_title, description: script.description, sourceUrl: story.url, tags }),
+      });
+      console.log(`[telegram] posted message ${published.telegramMessageId}`);
+    } catch (err) {
+      failures.push("telegram");
+      console.error(`[telegram] failed: ${(err as Error).message}`);
+    }
+  }
+
+  const anyPublished = published.videoId || published.telegramMessageId;
+  // Test runs with the sample script are not real stories: don't record them.
+  if (anyPublished && !fixture) {
+    const state = loadState();
+    state.published.push({ url: normalizeUrl(story.url), title: script.youtube_title, date: new Date().toISOString(), ...published });
+    saveState(state);
+  }
+  if (!youtubeEnabled() && !telegramEnabled()) throw new Error("No platform configured: add YouTube or Telegram secrets");
+  if (failures.length) throw new Error(`Publishing failed on: ${failures.join(", ")}`);
 }
 
 main().catch((err) => {

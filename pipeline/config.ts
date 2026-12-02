@@ -53,6 +53,12 @@ export const config = {
     model: env("ELEVENLABS_MUSIC_MODEL", "music_v2_5"),
   },
 
+  telegram: {
+    botToken: env("TELEGRAM_BOT_TOKEN"),
+    /** @channel_username for a public channel, or the numeric -100… id for a private one. */
+    chatId: env("TELEGRAM_CHAT_ID"),
+  },
+
   youtube: {
     clientId: env("YOUTUBE_CLIENT_ID"),
     clientSecret: env("YOUTUBE_CLIENT_SECRET"),

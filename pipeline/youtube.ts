@@ -2,6 +2,11 @@ import fs from "node:fs";
 import { auth, youtube } from "@googleapis/youtube";
 import { config } from "./config";
 
+export function youtubeEnabled(): boolean {
+  const { clientId, clientSecret, refreshToken } = config.youtube;
+  return Boolean(clientId && clientSecret && refreshToken);
+}
+
 export function youtubeClient() {
   const { clientId, clientSecret, refreshToken } = config.youtube;
   if (!clientId || !clientSecret || !refreshToken) {
