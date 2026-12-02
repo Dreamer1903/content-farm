@@ -67,8 +67,15 @@ npm run dev
 
 1. В [Google Cloud Console](https://console.cloud.google.com/) создайте проект и включите **YouTube Data API v3**.
 2. Настройте **OAuth consent screen** (External) и переведите приложение в статус **In production**. В статусе *Testing* refresh-токен перестаёт работать через 7 дней, и ферма молча остановится.
-3. Создайте **OAuth client ID** типа *Desktop app*. Впишите client ID и secret в `.env`.
-4. На своём компьютере выполните команду ниже и войдите в аккаунт канала. Скопируйте выведенный `YOUTUBE_REFRESH_TOKEN`.
+3. Создайте **OAuth client ID** типа *Web application*. В поле **Authorized redirect URIs** добавьте `https://developers.google.com/oauthplayground`. Сохраните client ID и client secret.
+4. Получите refresh-токен прямо в браузере, ничего не устанавливая:
+   1. Откройте [OAuth 2.0 Playground](https://developers.google.com/oauthplayground).
+   2. Нажмите на шестерёнку справа вверху, отметьте **Use your own OAuth credentials** и вставьте client ID и secret.
+   3. Слева, в поле *Input your own scopes*, введите `https://www.googleapis.com/auth/youtube.upload` и нажмите **Authorize APIs**.
+   4. Войдите в Google-аккаунт, к которому привязан канал, и разрешите доступ. Если Google предупредит, что приложение не проверено, нажмите **Дополнительно → Перейти на страницу**.
+   5. Нажмите **Exchange authorization code for tokens** и скопируйте **Refresh token**.
+
+   Есть и другой способ, если на компьютере установлен Node.js. Создайте OAuth client типа *Desktop app*, впишите client ID и secret в `.env` и выполните команду ниже:
 
    ```bash
    npm run youtube:auth
