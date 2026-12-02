@@ -64,6 +64,11 @@ async function elevenLabsRequest(text: string, model: string) {
 }
 
 async function elevenLabs(text: string, outDir: string): Promise<Speech> {
+  const key = config.tts.elevenlabsKey;
+  // Log only the shape of the key (never the key) and the voice in use, to make setup problems obvious.
+  console.log(
+    `[tts] ElevenLabs key: ${key.length} chars${key.startsWith("sk_") ? "" : ", does not start with sk_"}; voice ${config.tts.elevenlabsVoice}${process.env.ELEVENLABS_VOICE_ID ? "" : " (default — ELEVENLABS_VOICE_ID variable not set)"}`,
+  );
   let data: Awaited<ReturnType<typeof elevenLabsRequest>> | null = null;
   let lastError: unknown;
   for (const model of config.tts.elevenlabsModels) {

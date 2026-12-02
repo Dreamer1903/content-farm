@@ -29,7 +29,7 @@ export const config = {
     edgeVoice: env("EDGE_VOICE", "ru-RU-SvetlanaNeural"),
     edgeFallbackVoice: env("EDGE_FALLBACK_VOICE", "ru-RU-DmitryNeural"),
     edgeRate: env("EDGE_RATE", "+12%"),
-    elevenlabsKey: env("ELEVENLABS_API_KEY"),
+    elevenlabsKey: env("ELEVENLABS_API_KEY"), // env() trims stray spaces/newlines
     elevenlabsVoice: env("ELEVENLABS_VOICE_ID", "pNInz6obpgDQGcFmaJgB"),
     /** Most realistic first; the second is used if the first can't return word timings. */
     elevenlabsModels: env("ELEVENLABS_MODELS", "eleven_v4,eleven_multilingual_v2")
