@@ -47,7 +47,7 @@ export const config = {
   music: {
     enabled: env("MUSIC", "true") === "true",
     /** Background music loudness under the voice, 0–1. */
-    volume: Number(env("MUSIC_VOLUME", "0.12")),
+    volume: Number(env("MUSIC_VOLUME", "0.08")),
     /** Generate new tracks until each mood has this many, then reuse them. */
     tracksPerMood: Number(env("MUSIC_TRACKS_PER_MOOD", "3")),
     model: env("ELEVENLABS_MUSIC_MODEL", "music_v2_5"),

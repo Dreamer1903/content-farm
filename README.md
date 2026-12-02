@@ -96,7 +96,7 @@ npm run dev
 2. **Developers → API Keys → Create API Key.** Если ключ с ограничениями, разрешите *Text to Speech*, *Music Generation* и *Voices (read)*.
 3. Добавьте ключ в GitHub как секрет `ELEVENLABS_API_KEY`.
 4. Выберите голос: **Voice Library** → фильтр *Language: Russian* → прослушайте → **Add to my voices**. В **My Voices** скопируйте *Voice ID* и добавьте его в GitHub как **переменную** (вкладка *Variables*, не *Secrets*) `ELEVENLABS_VOICE_ID`.
-5. Громкость музыки задаётся переменной `MUSIC_VOLUME` (по умолчанию `0.12`). Чтобы выключить музыку, задайте переменную `MUSIC` со значением `false`.
+5. Громкость музыки задаётся переменной `MUSIC_VOLUME` (по умолчанию `0.08`). Чтобы выключить музыку, задайте переменную `MUSIC` со значением `false`.
 
 ## Автозапуск на GitHub Actions
 

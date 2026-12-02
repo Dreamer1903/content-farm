@@ -15,7 +15,7 @@ const defaultProps: ShortVideoProps = {
   audioSrc: "",
   durationMs: 6000,
   musicSrc: "",
-  musicVolume: 0.12,
+  musicVolume: 0.08,
   brand: "Стартап за минуту",
   sourceLabel: "Источник: TechCrunch",
   captions: sampleWords.map((w, i) => ({
