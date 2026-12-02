@@ -99,7 +99,7 @@ async function main() {
         captions: wordsToCaptions(speech.words),
         scenes: buildScenes(script, speech.words, speech.durationMs),
         brand: config.brand,
-        sourceLabel: `Источник: ${story.source.replace(/\s*\(.*\)$/, "")}`,
+        sourceLabel: `Источник: ${story.source.replace(/\s*\(.*\)$/, "").split("|").at(-1)!.trim()}`,
       },
       outFile,
     );
